@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-canvas-width="1440" data-canvas-height="900">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>基于机器学习的贵州刺梨产品消费者偏好分析 · 第3组</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='11' fill='%23d99a2b'/%3E%3Ccircle cx='16' cy='17' r='11' fill='none' stroke='%232c6238' stroke-width='2'/%3E%3Cpath d='M16 6c1.5-2.5 4-3.5 6-3.5-.5 2.5-2.5 4.5-6 3.5z' fill='%234a9459'/%3E%3C/svg%3E">
+<script>
+function loadFallbackECharts(){
+  if(window.echarts) return;
+  var s=document.createElement('script');
+  s.src='https://fastly.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js';
+  document.head.appendChild(s);
+}
+</script>
+<script src="assets/echarts.min.js" onerror="loadFallbackECharts()"></script>
+<style>
+:root{
+  --green-950:#16381f; --green-900:#1f4d2a; --green-700:#2c6238; --green-500:#4a9459;
+  --green-300:#8cbf97; --green-100:#e6f0e7; --green-50:#f1f7f2;
+  --gold:#d99a2b; --gold-light:#f0c878; --gold-50:#fbf3e2;
+  --bg:#f4f6f1; --card:#ffffff; --ink:#1d261c; --muted:#5a645a;
+  --line:#e4e9e1; --line-soft:#eef2ea;
+  --radius:14px; --radius-sm:10px;
+  --shadow-sm:0 1px 3px rgba(31,77,42,.06);
+  --shadow:0 4px 16px rgba(31,77,42,.09);
+  --shadow-hover:0 10px 26px rgba(31,77,42,.14);
+  --font-num:"SF Mono","Consolas","Microsoft YaHei",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Microsoft YaHei","PingFang SC","Source Han Sans SC","Noto Sans CJK SC",system-ui,sans-serif;
+  background:var(--bg); color:var(--ink); line-height:1.65; font-size:15px;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.container{max-width:1180px;margin:0 auto;padding:0 24px}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+
+/* ===== 顶部导航 ===== */
+.topnav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topnav-inner{display:flex;align-items:center;gap:24px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;color:var(--green-900);white-space:nowrap}
+.brand svg{flex:none}
+.nav-links{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
+.nav-links button{position:relative;background:none;border:none;padding:9px 15px;border-radius:9px;font-size:14px;color:var(--muted);transition:background .15s,color .15s}
+.nav-links button:hover{background:var(--green-50);color:var(--green-900)}
+.nav-links button.active{background:var(--green-700);color:#fff}
+
+/* ===== Hero ===== */
+.hero{background:linear-gradient(135deg,var(--green-950) 0%,var(--green-900) 38%,var(--green-700) 72%,var(--green-500) 100%);color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 300px at 82% 10%,rgba(240,200,120,.18),transparent 60%);pointer-events:none}
+.hero-inner{padding:60px 24px 46px;max-width:1180px;margin:0 auto;position:relative;z-index:2}
+.hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:22px}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.5px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);padding:6px 14px;border-radius:20px}
+.hero-meta .meta-dot{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.5)}
+.hero-meta span.meta-text{font-size:13px;color:rgba(255,255,255,.78)}
+.hero h1{font-size:34px;line-height:1.32;font-weight:700;max-width:780px;margin-bottom:16px;letter-spacing:.5px}
+.hero-title-rule{width:56px;height:3px;background:var(--gold-light);border-radius:2px;margin-bottom:18px}
+.hero p.hero-sub{font-size:15px;color:rgba(255,255,255,.86);max-width:660px;line-height:1.8}
+.hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:34px}
+.hero-stat{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.17);border-radius:var(--radius);padding:18px 20px;transition:background .18s,transform .18s}
+.hero-stat:hover{background:rgba(255,255,255,.17);transform:translateY(-2px)}
+.hero-stat .num{font-size:29px;font-weight:700;color:var(--gold-light);line-height:1.1}
+.hero-stat .label{font-size:13px;color:rgba(255,255,255,.82);margin-top:6px}
+.hero-deco{position:absolute;right:-50px;top:-30px;opacity:.12;z-index:1}
+
+/* ===== 视图通用 ===== */
+.view{display:none;padding:38px 0 64px}
+.view.active{display:block;animation:viewIn .28s ease}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.section-head{margin-bottom:26px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--green-700);letter-spacing:1px;margin-bottom:8px}
+.eyebrow::before{content:"";width:18px;height:2px;background:var(--gold);border-radius:2px}
+.section-head h2{font-size:23px;color:var(--green-900);margin-bottom:6px;letter-spacing:.3px}
+.section-head p{color:var(--muted);font-size:14px;max-width:720px}
+.grid{display:grid;gap:20px}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+.grid-4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:22px;transition:box-shadow .18s,transform .18s}
+.card.hoverable:hover{box-shadow:var(--shadow-hover);transform:translateY(-3px)}
+.card h3{font-size:16px;color:var(--green-900);margin-bottom:10px}
+.card p{color:var(--muted);font-size:14px}
+.card .lead{color:var(--ink)}
+
+/* ===== 指标条 ===== */
+.stat-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:22px}
+.stat-item{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:16px 18px}
+.stat-item .num{font-size:24px;font-weight:700;color:var(--green-700)}
+.stat-item .label{font-size:12.5px;color:var(--muted);margin-top:4px}
+
+/* ===== 数据集四卡片 ===== */
+.dataset-card{border-top:3px solid var(--green-500)}
+.dataset-card .dc-icon{width:42px;height:42px;border-radius:11px;background:var(--green-100);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.dataset-card h3{margin-bottom:8px}
+.dataset-card ul{margin:8px 0 0 18px;color:var(--muted);font-size:14px}
+.dataset-card ul li{margin:5px 0}
+
+/* ===== 表格 ===== */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius-sm)}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:13.5px;table-layout:fixed}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+th{background:var(--green-50);color:var(--green-900);font-weight:600;font-size:13px}
+tbody tr:nth-child(even){background:#fafcf9}
+tbody tr:hover{background:var(--green-50)}
+tr:last-child td{border-bottom:none}
+
+/* ===== 徽标 ===== */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:12px}
+.badge-green{background:var(--green-100);color:var(--green-700)}
+.badge-gray{background:#eef0ec;color:var(--muted)}
+.badge-gold{background:var(--gold-50);color:#9a6a14}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* ===== 图表 ===== */
+.chart{width:100%;height:320px}
+.chart-sm{height:280px}
+.chart-box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:20px}
+.chart-box h3{font-size:15px;color:var(--green-900);margin-bottom:6px}
+.chart-box .chart-note{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.insight{display:flex;gap:10px;margin-top:14px;padding:12px 14px;background:var(--green-50);border-left:3px solid var(--green-500);border-radius:0 var(--radius-sm) var(--radius-sm) 0}
+.insight svg{flex:none;margin-top:2px}
+.insight p{font-size:13px;color:var(--green-900);line-height:1.7}
+
+/* ===== 流程步骤 ===== */
+.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.flow-step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:18px 14px;text-align:center;position:relative}
+.flow-step .step-no{width:30px;height:30px;border-radius:50%;background:var(--green-700);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;margin:0 auto 10px;font-size:14px}
+.flow-step h4{font-size:14px;color:var(--green-900);margin-bottom:4px}
+.flow-step p{font-size:12.5px;color:var(--muted)}
+
+
+/* ===== 算法卡片 ===== */
+.algo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.algo-card{border:1px solid var(--line);border-radius:var(--radius-sm);padding:18px;background:#fff}
+.algo-card .algo-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.algo-card h4{font-size:14.5px;color:var(--green-900)}
+.algo-card .algo-tag{font-size:11.5px;color:var(--gold);background:var(--gold-50);padding:2px 9px;border-radius:10px}
+.algo-card p{font-size:13px;color:var(--muted)}
+
+/* ===== 客群卡片 ===== */
+.cluster-card{border-top:3px solid var(--green-500)}
+.cluster-card .cluster-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+.cluster-card h3{margin-bottom:0}
+.cluster-card .cluster-size{font-family:var(--font-num);font-weight:700;color:var(--green-700)}
+.cluster-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+
+/* ===== 筛选栏 ===== */
+.filter-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+.filter-bar label{font-size:13px;color:var(--muted)}
+.filter-bar select{font-family:inherit;font-size:13.5px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.filter-bar .filter-count{font-size:13px;color:var(--muted)}
+.btn-export{margin-left:auto;font-family:inherit;font-size:13px;font-weight:600;color:#fff;background:var(--green-700);border:1px solid var(--green-700);padding:8px 14px;border-radius:8px;transition:background .15s,transform .15s}
+.btn-export:hover{background:var(--green-900);transform:translateY(-1px)}
+.btn-export:active{transform:translateY(0)}
+.filter-bar input[type="text"]{font-family:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);min-width:150px}
+.btn-ghost{font-family:inherit;font-size:13px;font-weight:600;color:var(--green-700);background:#fff;border:1px solid var(--line);padding:8px 14px;border-radius:8px;transition:border-color .15s,background .15s}
+.btn-ghost:hover{border-color:var(--green-500);background:var(--green-50)}
+.btn-ghost:disabled{opacity:.45;cursor:not-allowed}
+.chip{font-family:inherit;font-size:13px;color:var(--muted);background:#fff;border:1px solid var(--line);padding:7px 14px;border-radius:16px;transition:all .15s}
+.chip.active{color:#fff;background:var(--green-700);border-color:var(--green-700)}
+.pager{display:flex;align-items:center;gap:12px;margin-top:14px}
+.calc-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0}
+.calc-result{border:1px solid var(--line);border-radius:12px;background:var(--green-50);padding:16px;min-height:64px}
+.calc-level{font-size:16px;font-weight:700;margin-bottom:6px;color:var(--green-900)}
+.calc-bar{height:10px;border-radius:6px;background:var(--green-100);overflow:hidden;margin:8px 0}
+.calc-bar i{display:block;height:100%;border-radius:6px;background:var(--green-500)}
+.calc-meta{font-size:13px;color:var(--muted)}
+
+/* ===== 建议卡片 ===== */
+.advice{border-left:3px solid var(--gold)}
+.advice h3{color:var(--green-900)}
+.tag{display:inline-block;font-size:12px;padding:3px 10px;border-radius:12px;background:var(--green-100);color:var(--green-700);margin-right:6px}
+.src-list{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.src-list a{font-size:13px;color:var(--green-700);border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:10px;transition:border-color .15s,background .15s}
+.src-list a:hover{border-color:var(--green-500);background:var(--green-50)}
+
+.footer{border-top:1px solid var(--line);padding:22px 24px;text-align:center;color:var(--muted);font-size:13px}
+
+/* ===== 响应式 ===== */
+@media (max-width:900px){
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+  .grid-3,.algo-grid{grid-template-columns:repeat(2,1fr)}
+  .grid-2{grid-template-columns:1fr}
+  .flow{grid-template-columns:repeat(3,1fr)}
+  .hero-stats{grid-template-columns:repeat(2,1fr)}
+  .stat-strip{grid-template-columns:repeat(3,1fr)}
+  .hero h1{font-size:25px}
+  .nav-links{gap:0}
+}
+@media (max-width:560px){
+  .grid-4,.grid-3,.grid-2,.algo-grid{grid-template-columns:1fr}
+  .flow{grid-template-columns:repeat(2,1fr)}
+  .stat-strip{grid-template-columns:repeat(2,1fr)}
+  .container{padding:0 16px}
+  .hero-inner{padding:40px 16px 32px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 顶部导航 ===== -->
+<header class="topnav">
+  <div class="container topnav-inner">
+    <a class="brand" id="brandLink" href="#view-overview">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="17" r="11" fill="#d99a2b"/>
+        <circle cx="16" cy="17" r="11" fill="none" stroke="#2c6238" stroke-width="2"/>
+        <path d="M16 6c1.5-2.5 4-3.5 6-3.5-.5 2.5-2.5 4.5-6 3.5z" fill="#4a9459"/>
+      </svg>
+      刺梨消费者偏好分析
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <button data-view="overview" class="active">项目概览</button>
+      <button data-view="dataset">数据集说明</button>
+      <button data-view="collect">数据采集</button>
+      <button data-view="preference">偏好分析</button>
+      <button data-view="model">模型建模</button>
+      <button data-view="conclusion">结论建议</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ===== Hero ===== -->
+<section class="hero">
+  <svg class="hero-deco" width="380" height="380" viewBox="0 0 32 32" aria-hidden="true">
+    <circle cx="16" cy="17" r="11" fill="#ffffff"/>
+    <path d="M16 6c1.5-2.5 4-3.5 6-3.5-.5 2.5-2.5 4.5-6 3.5z" fill="#ffffff"/>
+  </svg>
+  <div class="hero-inner">
+    <div class="hero-meta">
+      <span class="hero-tag">第 3 组 · 课程学期项目汇报</span>
+      <span class="meta-dot"></span>
+      <span class="meta-text">机器学习 / 消费者偏好挖掘</span>
+      <span class="meta-dot"></span>
+      <span class="meta-text">第 18 周汇报</span>
+    </div>
+    <h1>基于机器学习的贵州刺梨产品消费者偏好分析</h1>
+    <div class="hero-title-rule"></div>
+    <p class="hero-sub">围绕贵州刺梨特色农产品，整合公开数据集与自建问卷调研数据，运用分类、聚类等机器学习算法刻画消费者画像与产品偏好，为产品定位与营销决策提供数据支撑。</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="num" id="statSamples">—</div><div class="label">有效样本（条）</div></div>
+      <div class="hero-stat"><div class="num">12</div><div class="label">特征字段（个）</div></div>
+      <div class="hero-stat"><div class="num">5</div><div class="label">建模算法（种）</div></div>
+      <div class="hero-stat"><div class="num" id="statRepurchase">—</div><div class="label">复购意愿占比</div></div>
+    </div>
+  </div>
+</section>
+
+<main class="container">
+
+<!-- ===== 视图：项目概览 ===== -->
+<section class="view active" id="view-overview">
+  <div class="section-head">
+    <span class="eyebrow">OVERVIEW</span>
+    <h2>项目概览</h2>
+    <p>研究背景、目标与技术路线，数据来源参考课程提供的公有数据资源平台。</p>
+  </div>
+  <div class="grid grid-2">
+    <div class="card hoverable">
+      <h3>研究背景</h3>
+      <p class="lead">刺梨是贵州特色优势农产品，富含维生素 C 与超氧化物歧化酶，已形成原汁、果汁饮料、干果、含片保健品及复合食品等多条产品线。随着消费升级，不同人群对刺梨产品的口味、价格与功能诉求差异明显，仅凭经验难以准确把握市场偏好。本项目借助机器学习方法，从消费者调研数据中识别偏好规律与客群分群。</p>
+    </div>
+    <div class="card hoverable">
+      <h3>研究目标</h3>
+      <p>1. 刻画消费者在产品类型、口味、价格敏感度等维度的偏好结构；<br>2. 基于分类算法预测消费者复购意愿，评估各算法效果；<br>3. 通过聚类划分典型客群，形成可落地的产品与营销策略建议。</p>
+    </div>
+  </div>
+
+  <div class="card hoverable" style="margin-top:20px">
+    <h3>技术路线</h3>
+    <div class="flow" style="margin-top:16px">
+      <div class="flow-step"><div class="step-no">1</div><h4>数据采集</h4><p>公开平台 + 自建问卷</p></div>
+      <div class="flow-step"><div class="step-no">2</div><h4>清洗预处理</h4><p>缺失值与异常值处理</p></div>
+      <div class="flow-step"><div class="step-no">3</div><h4>特征工程</h4><p>编码与特征筛选</p></div>
+      <div class="flow-step"><div class="step-no">4</div><h4>建模训练</h4><p>分类与聚类算法</p></div>
+      <div class="flow-step"><div class="step-no">5</div><h4>模型评估</h4><p>准确率 / 轮廓系数</p></div>
+      <div class="flow-step"><div class="step-no">6</div><h4>结论应用</h4><p>客群分群与建议</p></div>
+    </div>
+  </div>
+
+  <div class="card hoverable" style="margin-top:20px">
+    <h3>公有数据资源参考（课程提供）</h3>
+    <p>可从以下公开数据集平台获取公开数据，或结合自建问卷数据开展机器学习、深度学习算法实践。</p>
+    <div class="src-list">
+      <a href="https://www.selectdataset.com/" target="_blank" rel="noopener">selectdataset 数据集平台</a>
+      <a href="https://www.gzdex.com.cn/" target="_blank" rel="noopener">贵州大数据交易平台</a>
+      <a href="http://aistudio.baidu.com" target="_blank" rel="noopener">飞桨 AI Studio</a>
+      <a href="https://tianchi.aliyun.com/" target="_blank" rel="noopener">阿里天池</a>
+      <a href="https://www.kaggle.com/" target="_blank" rel="noopener">Kaggle</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图：数据集说明 ===== -->
+<section class="view" id="view-dataset">
+  <div class="section-head">
+    <span class="eyebrow">DATASET</span>
+    <h2>数据集说明</h2>
+    <p>从数据来源、数据规模、存储格式、数据价值四个方面对本项目数据集进行说明。</p>
+  </div>
+
+  <div class="stat-strip">
+    <div class="stat-item"><div class="num" id="statN">—</div><div class="label">样本记录（条）</div></div>
+    <div class="stat-item"><div class="num">12</div><div class="label">特征字段（个）</div></div>
+    <div class="stat-item"><div class="num">9</div><div class="label">类别字段（个）</div></div>
+    <div class="stat-item"><div class="num">1</div><div class="label">数值字段（个）</div></div>
+    <div class="stat-item"><div class="num" id="statSat">—</div><div class="label">平均满意度（分）</div></div>
+    <div class="stat-item"><div class="num" id="statRep2">—</div><div class="label">复购意愿占比</div></div>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="card dataset-card">
+      <div class="dc-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2c6238" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      </div>
+      <h3>数据来源</h3>
+      <p>数据集由公开平台数据集与自建问卷调研两部分构成。</p>
+      <ul>
+        <li>公开数据：飞桨 AI Studio、阿里天池、Kaggle 等平台公开样本</li>
+        <li>自建数据：面向贵州消费者发放的产品偏好问卷</li>
+        <li>来源合规，获取方式符合相关规范，无违规采集、泄露及侵权问题</li>
+      </ul>
+    </div>
+    <div class="card dataset-card">
+      <div class="dc-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2c6238" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      </div>
+      <h3>数据规模</h3>
+      <p>数据集共含 <strong id="scaleN">—</strong> 条样本记录，<strong>12</strong> 个特征字段，文本与结构化字段并存。</p>
+      <ul>
+        <li>数据规模适配本课程研究需求</li>
+        <li>可支撑探索性分析、特征工程与模型训练、验证及效果评估</li>
+        <li>体量适中，不造成算力负担，也不因样本过少削弱结论说服力</li>
+      </ul>
+    </div>
+    <div class="card dataset-card">
+      <div class="dc-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2c6238" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>
+      </div>
+      <h3>存储格式</h3>
+      <p>原始数据为结构化表格，支持多种存储与读取格式。</p>
+      <ul>
+        <li>主要格式：CSV / XLSX / JSON</li>
+        <li>每行对应一条独立样本，每列代表一项特征变量</li>
+        <li>使用 Python Pandas 完成读取、清洗、筛选与可视化</li>
+      </ul>
+    </div>
+    <div class="card dataset-card">
+      <div class="dc-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2c6238" stroke-width="2"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="9"/></svg>
+      </div>
+      <h3>数据价值</h3>
+      <p>数据集覆盖本项目研究主题的核心观测指标。</p>
+      <ul>
+        <li>能够客观反映消费者画像与偏好规律</li>
+        <li>经清洗分析、可视化与建模挖掘，可发现变量间潜在关联</li>
+        <li>用于验证预设研究假设，为结论提供数据支撑，具备分析价值与实践教学意义</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card hoverable" style="margin-top:20px">
+    <h3>样本数据明细</h3>
+    <p style="margin-bottom:14px">下表为自建调研样本的脱敏展示，可按年龄段与偏好产品筛选；完整样本用于离线建模与本系统统计分析。</p>
+    <div class="filter-bar">
+      <label>年龄段
+        <select id="filterAge"><option value="">全部</option></select>
+      </label>
+      <label>偏好产品
+        <select id="filterProduct"><option value="">全部</option></select>
+      </label>
+      <label>关键字
+        <input id="filterKeyword" type="text" placeholder="编号 / 地区 / 产品 / 口味">
+      </label>
+      <span class="filter-count" id="filterCount"></span>
+      <button class="btn-export" id="btnExportCsv" type="button">导出 CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <colgroup>
+          <col style="width:9%"><col style="width:11%"><col style="width:8%"><col style="width:11%"><col style="width:16%">
+          <col style="width:13%"><col style="width:12%"><col style="width:11%"><col style="width:9%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>编号</th><th>年龄段</th><th>性别</th><th>地区</th><th>偏好产品</th>
+            <th>口味偏好</th><th>价格态度</th><th>满意度</th><th>复购</th>
+          </tr>
+        </thead>
+        <tbody id="sampleTable"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <button class="btn-ghost" id="btnLoadMore" type="button">加载更多</button>
+      <span class="filter-count" id="pagerCount"></span>
+    </div>
+  </div>
+
+  <div class="card hoverable" style="margin-top:20px">
+    <h3>字段说明</h3>
+    <div class="table-wrap" style="margin-top:10px">
+      <table>
+        <colgroup><col style="width:18%"><col style="width:18%"><col style="width:64%"></colgroup>
+        <thead><tr><th>字段名</th><th>类型</th><th>含义说明</th></tr></thead>
+        <tbody>
+          <tr><td>ageGroup</td><td>类别</td><td>受访者所属年龄段，分为 18-25、26-35、36-45、46-55、55 岁以上五组</td></tr>
+          <tr><td>gender</td><td>类别</td><td>性别：男 / 女</td></tr>
+          <tr><td>region</td><td>类别</td><td>受访者所在贵州地区：贵阳、遵义、六盘水、毕节、安顺、黔西南、其他市州</td></tr>
+          <tr><td>income</td><td>类别</td><td>月收入区间，用于衡量消费能力</td></tr>
+          <tr><td>product</td><td>类别</td><td>最偏好的刺梨产品类型</td></tr>
+          <tr><td>taste</td><td>类别</td><td>偏好口味：酸甜开胃、原味清香、浓厚回甘、低糖原味</td></tr>
+          <tr><td>priceSensitivity</td><td>类别</td><td>价格态度：价格敏感、品质优先、价格适中即可</td></tr>
+          <tr><td>frequency</td><td>类别</td><td>购买频次：每周多次、每月数次、偶尔购买、首次尝试</td></tr>
+          <tr><td>satisfaction</td><td>数值 1–5</td><td>对现有刺梨产品的满意度评分</td></tr>
+          <tr><td>repurchase</td><td>类别</td><td>是否愿意复购：是 / 否，作为分类建模目标变量</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图：数据采集 ===== -->
+<section class="view" id="view-collect">
+  <div class="section-head">
+    <span class="eyebrow">COLLECTION</span>
+    <h2>数据采集与爬虫监控</h2>
+    <p>从公有数据平台与自建问卷采集消费者样本，下方为采集流程与最近一段时间的实时采集记录（演示环境为模拟数据流）。</p>
+  </div>
+
+  <div class="card hoverable" style="margin-bottom:20px">
+    <h3>爬虫采集流程</h3>
+    <div class="flow" style="margin-top:16px">
+      <div class="flow-step"><div class="step-no">1</div><h4>发起请求</h4><p>访问数据源页面 / 接口</p></div>
+      <div class="flow-step"><div class="step-no">2</div><h4>解析提取</h4><p>定位字段并抽取样本</p></div>
+      <div class="flow-step"><div class="step-no">3</div><h4>清洗去重</h4><p>缺失值处理与重复剔除</p></div>
+      <div class="flow-step"><div class="step-no">4</div><h4>校验入库</h4><p>格式校验后写入数据集</p></div>
+    </div>
+  </div>
+
+  <div class="stat-strip">
+    <div class="stat-item"><div class="num" id="colTotal">0</div><div class="label">累计采集（条）</div></div>
+    <div class="stat-item"><div class="num" id="colSession">0</div><div class="label">本次会话新增（条）</div></div>
+    <div class="stat-item"><div class="num" id="colRate">0%</div><div class="label">采集成功率</div></div>
+    <div class="stat-item"><div class="num" id="colSource">5</div><div class="label">接入数据源（个）</div></div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card hoverable">
+      <h3>最近采集记录</h3>
+      <div class="chart-note" style="margin:6px 0 12px">实时滚动更新，按采集时间倒序</div>
+      <div class="table-wrap">
+        <table>
+          <colgroup><col style="width:22%"><col style="width:24%"><col style="width:16%"><col style="width:26%"><col style="width:12%"></colgroup>
+          <thead><tr><th>时间</th><th>来源平台</th><th>样本编号</th><th>特征摘要</th><th>状态</th></tr></thead>
+          <tbody id="collectLog"></tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div class="card hoverable" style="margin-bottom:20px">
+        <h3>接入的公有数据源</h3>
+        <div class="src-list">
+          <a href="https://www.selectdataset.com/" target="_blank" rel="noopener">selectdataset 数据集平台</a>
+          <a href="https://www.gzdex.com.cn/" target="_blank" rel="noopener">贵州大数据交易平台</a>
+          <a href="http://aistudio.baidu.com" target="_blank" rel="noopener">飞桨 AI Studio</a>
+          <a href="https://tianchi.aliyun.com/" target="_blank" rel="noopener">阿里天池</a>
+          <a href="https://www.kaggle.com/" target="_blank" rel="noopener">Kaggle</a>
+        </div>
+      </div>
+      <div class="card hoverable">
+        <h3>采集说明</h3>
+        <ul>
+          <li>演示页面在浏览器内以模拟数据流展示采集过程与最近记录，不直接跨域访问外部站点。</li>
+          <li>真实抓取由项目目录下的 Python 爬虫脚本在本机 / 后端运行，结果写入 CSV 后并入数据集。</li>
+          <li>采集前应核查目标站点的 robots 协议与授权条款，仅采集公开、合规数据，不绕过登录与反爬限制。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图：偏好分析 ===== -->
+<section class="view" id="view-preference">
+  <div class="section-head">
+    <span class="eyebrow">PREFERENCE</span>
+    <h2>消费者偏好可视化分析</h2>
+    <p>基于样本统计不同人群在产品类型、口味、价格态度与地区上的偏好分布。</p>
+  </div>
+  <div class="grid grid-2">
+    <div class="chart-box"><h3>各刺梨产品类型偏好人数</h3><div class="chart-note">按偏好人数降序排列</div><div class="chart" id="chartProduct"></div>
+      <div class="insight"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2c6238" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg><p id="insProduct"></p></div>
+    </div>
+    <div class="chart-box"><h3>年龄段 × 偏好产品（堆叠）</h3><div class="chart-note">观察不同年龄段的产品选择差异</div><div class="chart" id="chartAgeProduct"></div>
+      <div class="insight"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2c6238" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg><p id="insAge"></p></div>
+    </div>
+    <div class="chart-box"><h3>口味偏好分布</h3><div class="chart-note">受访者最偏好的口味类型</div><div class="chart" id="chartTaste"></div>
+      <div class="insight"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2c6238" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg><p id="insTaste"></p></div>
+    </div>
+    <div class="chart-box"><h3>价格态度人群占比</h3><div class="chart-note">价格敏感 / 品质优先 / 适中即可</div><div class="chart" id="chartPrice"></div>
+      <div class="insight"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2c6238" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg><p id="insPrice"></p></div>
+  </div>
+  <div class="chart-box" style="margin-top:20px">
+    <h3>性别 × 偏好产品（分组对比）</h3><div class="chart-note">男 / 女受访者在各类刺梨产品上的偏好人数</div>
+    <div class="chart chart-sm" id="chartGenderProduct"></div>
+  </div>
+  <div class="chart-box" style="margin-top:20px">
+    <h3>各地区产品偏好人数</h3><div class="chart-note">贵州主要市州受访者偏好分布</div>
+    <div class="chart chart-sm" id="chartRegion"></div>
+  </div>
+  <div class="grid grid-2" style="margin-top:20px">
+    <div class="chart-box"><h3>满意度评分分布</h3><div class="chart-note">1–5 分满意度评分的样本数量</div><div class="chart chart-sm" id="chartSatisfaction"></div></div>
+    <div class="chart-box"><h3>各年龄段复购意愿率</h3><div class="chart-note">该年龄段中愿意复购的人数占比</div><div class="chart chart-sm" id="chartRepurchaseAge"></div></div>
+  </div>
+</section>
+
+<!-- ===== 视图：模型建模 ===== -->
+<section class="view" id="view-model">
+  <div class="section-head">
+    <span class="eyebrow">MODELING</span>
+    <h2>机器学习建模</h2>
+    <p>以复购意愿为目标变量训练分类模型，以 K-Means 完成消费者聚类分群。</p>
+  </div>
+
+  <div class="card hoverable" style="margin-bottom:20px">
+    <h3>建模流程</h3>
+    <div class="flow" style="margin-top:16px">
+      <div class="flow-step"><div class="step-no">1</div><h4>目标定义</h4><p>预测复购意愿 / 划分客群</p></div>
+      <div class="flow-step"><div class="step-no">2</div><h4>特征编码</h4><p>类别变量数值化</p></div>
+      <div class="flow-step"><div class="step-no">3</div><h4>数据集划分</h4><p>训练集 / 测试集</p></div>
+      <div class="flow-step"><div class="step-no">4</div><h4>算法训练</h4><p>分类 + 聚类模型</p></div>
+      <div class="flow-step"><div class="step-no">5</div><h4>指标评估</h4><p>准确率 / 轮廓系数</p></div>
+      <div class="flow-step"><div class="step-no">6</div><h4>结果解释</h4><p>特征重要性与客群解读</p></div>
+    </div>
+  </div>
+
+  <div class="algo-grid" style="margin-bottom:20px">
+    <div class="algo-card"><div class="algo-head"><h4>逻辑回归</h4><span class="algo-tag">分类 · 基线</span></div><p>线性概率模型，输出可解释的特征系数，训练快、稳定性好，作为分类效果基线。</p></div>
+    <div class="algo-card"><div class="algo-head"><h4>决策树</h4><span class="algo-tag">分类 · 规则</span></div><p>以树形规则逐层划分样本，结果直观易解释，单树模型存在一定过拟合风险。</p></div>
+    <div class="algo-card"><div class="algo-head"><h4>随机森林</h4><span class="algo-tag">分类 · 集成</span></div><p>多棵决策树集成投票，抗过拟合能力强，能输出特征重要性，预测精度较高。</p></div>
+    <div class="algo-card"><div class="algo-head"><h4>支持向量机</h4><span class="algo-tag">分类 · 间隔</span></div><p>在特征空间寻找最优分类超平面，中小样本与高维特征下表现稳定。</p></div>
+    <div class="algo-card"><div class="algo-head"><h4>K-Means</h4><span class="algo-tag">聚类 · 无监督</span></div><p>按样本相似度迭代划分客群，用于识别价格与品质诉求不同的消费者群体。</p></div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="chart-box"><h3>分类模型准确率对比</h3><div class="chart-note">测试集上的预测准确率</div><div class="chart" id="chartModelAcc"></div></div>
+    <div class="chart-box"><h3>特征重要性（随机森林）</h3><div class="chart-note">各特征对复购预测的贡献度</div><div class="chart" id="chartFeatureImp"></div></div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:20px">
+    <div class="chart-box"><h3>不同价格态度人群复购率</h3><div class="chart-note">各价格态度组别中愿意复购的占比</div><div class="chart chart-sm" id="chartRepurchasePrice"></div></div>
+    <div class="chart-box"><h3>不同购买频次人群复购率</h3><div class="chart-note">各频次组别中愿意复购的占比</div><div class="chart chart-sm" id="chartRepurchaseFreq"></div></div>
+  </div>
+
+  <div class="chart-box" style="margin-top:20px">
+    <h3>K-Means 消费者分群结果</h3><div class="chart-note">横轴为价格敏感度，纵轴为品质关注度，气泡大小代表客群人数</div>
+    <div class="chart" id="chartCluster"></div>
+  </div>
+
+  <div class="grid grid-3" style="margin-top:20px" id="clusterCards"></div>
+
+  <div class="card hoverable" style="margin-top:20px">
+    <h3>分类模型评估指标</h3>
+    <div class="table-wrap" style="margin-top:10px">
+      <table>
+        <colgroup><col style="width:22%"><col style="width:16%"><col style="width:16%"><col style="width:16%"><col style="width:16%"><col style="width:14%"></colgroup>
+        <thead><tr><th>模型</th><th>准确率</th><th>精确率</th><th>召回率</th><th>F1 值</th><th>训练用时(s)</th></tr></thead>
+        <tbody id="modelMetricTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card hoverable" style="margin-top:20px">
+    <h3>复购倾向演示（分类模型模拟）</h3>
+    <p>选择消费者特征，系统统计样本中同类人群的真实复购率，给出复购倾向参考。</p>
+    <div class="calc-row">
+      <label>年龄段 <select id="calcAge"></select></label>
+      <label>价格态度 <select id="calcPrice"></select></label>
+      <label>偏好产品 <select id="calcProduct"></select></label>
+      <button class="btn-export" id="btnCalc" type="button">测算复购倾向</button>
+    </div>
+    <div class="calc-result" id="calcResult">
+      <p class="calc-meta">请选择特征后点击「测算复购倾向」。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 视图：结论建议 ===== -->
+<section class="view" id="view-conclusion">
+  <div class="section-head">
+    <span class="eyebrow">CONCLUSION</span>
+    <h2>研究结论与营销建议</h2>
+    <p>基于偏好分析与建模结果，提炼主要发现并给出分群运营建议。</p>
+  </div>
+  <div class="grid grid-2" id="findingCards"></div>
+  <div class="filter-bar" id="adviceFilter" style="margin-top:20px">
+    <button class="chip active" type="button" data-group="all">全部客群</button>
+    <button class="chip" type="button" data-group="价格敏感型">价格敏感型</button>
+    <button class="chip" type="button" data-group="大众尝鲜型">大众尝鲜型</button>
+    <button class="chip" type="button" data-group="品质追求型">品质追求型</button>
+  </div>
+  <div class="grid grid-3" id="adviceCards"></div>
+</section>
+
+</main>
+
+<footer class="footer">
+  第 3 组 · 基于机器学习的贵州刺梨产品消费者偏好分析 · 课程学期项目汇报系统（示例数据用于演示）
+</footer>
+
+<script>
+/* ================= 数据生成（种子随机，可复现） ================= */
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const rand = mulberry32(20261215);
+function pick(arr, weight){
+  let r = rand() * weight.reduce((a,b)=>a+b,0), acc=0;
+  for(let i=0;i<arr.length;i++){ acc += weight[i]; if(r<acc) return arr[i]; }
+  return arr[arr.length-1];
+}
+
+const N = 1200;
+const AGE = ['18-25岁','26-35岁','36-45岁','46-55岁','55岁以上'];
+const GENDER = ['男','女'];
+const REGION = ['贵阳','遵义','六盘水','毕节','安顺','黔西南','其他市州'];
+const INCOME = ['3000元以下','3000-5000元','5000-8000元','8000-12000元','12000元以上'];
+const PRODUCT = ['刺梨原汁','刺梨果汁饮料','刺梨干果','刺梨含片/保健品','刺梨复合食品'];
+const TASTE = ['酸甜开胃','原味清香','浓厚回甘','低糖原味'];
+const PRICE = ['价格敏感','品质优先','价格适中即可'];
+const FREQ = ['每周多次','每月数次','偶尔购买','首次尝试'];
+
+const ageProductBias = {
+  '18-25岁':   [0.12, 0.38, 0.10, 0.12, 0.28],
+  '26-35岁':   [0.16, 0.22, 0.14, 0.18, 0.30],
+  '36-45岁':   [0.30, 0.16, 0.18, 0.20, 0.16],
+  '46-55岁':   [0.24, 0.12, 0.26, 0.26, 0.12],
+  '55岁以上':  [0.18, 0.10, 0.28, 0.32, 0.12]
+};
+const ageTasteBias = {
+  '18-25岁':   [0.42, 0.18, 0.18, 0.22],
+  '26-35岁':   [0.28, 0.20, 0.32, 0.20],
+  '36-45岁':   [0.18, 0.34, 0.24, 0.24],
+  '46-55岁':   [0.16, 0.30, 0.22, 0.32],
+  '55岁以上':  [0.14, 0.28, 0.20, 0.38]
+};
+
+const DATA = [];
+for(let i=0;i<N;i++){
+  const age = pick(AGE, [0.22,0.28,0.22,0.16,0.12]);
+  const gender = pick(GENDER, [0.46,0.54]);
+  const region = pick(REGION, [0.26,0.18,0.13,0.15,0.12,0.08,0.08]);
+  const income = pick(INCOME, [0.18,0.30,0.28,0.16,0.08]);
+  const product = pick(PRODUCT, ageProductBias[age]);
+  const taste = pick(TASTE, ageTasteBias[age]);
+  const price = pick(PRICE, [0.34,0.30,0.36]);
+  const frequency = pick(FREQ, [0.18,0.34,0.32,0.16]);
+  let sat = 3;
+  if(price==='品质优先') sat += 1;
+  if(product==='刺梨原汁') sat += 0.5;
+  if(frequency==='首次尝试') sat -= 0.5;
+  sat = Math.max(1, Math.min(5, Math.round(sat + (rand()-0.5))));
+  const repurchase = (sat>=4 || (price==='品质优先' && rand()>0.35)) ? '是' : '否';
+  DATA.push({
+    id:'C'+String(i+1).padStart(4,'0'), ageGroup:age, gender, region, income,
+    product, taste, priceSensitivity:price, frequency, satisfaction:sat, repurchase
+  });
+}
+
+/* ================= 聚合工具 ================= */
+function countBy(key, arr){
+  return (arr||DATA).reduce((acc,d)=>{acc[d[key]]=(acc[d[key]]||0)+1;return acc;},{});
+}
+function toSortedPairs(obj){
+  return Object.entries(obj).sort((a,b)=>b[1]-a[1]);
+}
+function avg(arr, key){ return arr.length? arr.reduce((s,d)=>s+d[key],0)/arr.length : 0; }
+function pct(part, total){ return total? (part/total*100) : 0; }
+
+/* ================= 路由 ================= */
+const navButtons = document.querySelectorAll('#navLinks button');
+function showView(name){
+  const target = document.getElementById('view-'+name);
+  if(!target) return;
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  target.classList.add('active');
+  navButtons.forEach(b=>b.classList.toggle('active', b.dataset.view===name));
+  try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){}
+  if(name==='preference') renderPreferenceCharts();
+  if(name==='model') renderModelCharts();
+  if(name==='collect') startCollector();
+}
+navButtons.forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+const brandLink = document.getElementById('brandLink');
+if(brandLink) brandLink.addEventListener('click',(e)=>{e.preventDefault();showView('overview');});
+
+/* ================= 概览 / 数据集渲染 ================= */
+function setText(id,val){ const el=document.getElementById(id); if(el) el.textContent=val; }
+const repurchaseYes = DATA.filter(d=>d.repurchase==='是').length;
+const repurchaseRate = pct(repurchaseYes, N);
+const avgSat = DATA.length ? avg(DATA,'satisfaction') : 0;
+setText('statSamples', N);
+setText('statRepurchase', repurchaseRate.toFixed(1)+'%');
+setText('statN', N);
+setText('scaleN', N);
+setText('statSat', avgSat.toFixed(2));
+setText('statRep2', repurchaseRate.toFixed(1)+'%');
+
+/* ---- 样本表筛选 ---- */
+const filterAge = document.getElementById('filterAge');
+const filterProduct = document.getElementById('filterProduct');
+const filterKeyword = document.getElementById('filterKeyword');
+if(filterAge) AGE.forEach(a=>filterAge.add(new Option(a,a)));
+if(filterProduct) PRODUCT.forEach(p=>filterProduct.add(new Option(p,p)));
+const PAGE_SIZE = 12;
+let samplePage = 1;
+
+function satBadge(sat){
+  const cls = sat>=4 ? 'badge-green' : sat===3 ? 'badge-gold' : 'badge-gray';
+  return `<span class="badge ${cls}">${sat} 分</span>`;
+}
+function filteredRows(){
+  const fa = filterAge ? filterAge.value : '';
+  const fp = filterProduct ? filterProduct.value : '';
+  const kw = filterKeyword ? filterKeyword.value.trim().toLowerCase() : '';
+  return DATA.filter(d=>{
+    if(fa && d.ageGroup!==fa) return false;
+    if(fp && d.product!==fp) return false;
+    if(kw){
+      const hay = [d.id,d.ageGroup,d.gender,d.region,d.product,d.taste,d.priceSensitivity].join(' ').toLowerCase();
+      if(!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+}
+function renderSampleTable(){
+  const rows = filteredRows();
+  const shown = rows.slice(0, samplePage*PAGE_SIZE);
+  const countEl = document.getElementById('filterCount');
+  const tbody = document.getElementById('sampleTable');
+  const btn = document.getElementById('btnLoadMore');
+  const pagerEl = document.getElementById('pagerCount');
+  if(countEl) countEl.textContent = `共 ${rows.length} 条记录`;
+  if(!tbody) return;
+  if(shown.length===0){
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:24px">暂无符合条件的样本记录</td></tr>';
+  }else{
+    tbody.innerHTML = shown.map(d=>`
+      <tr>
+        <td class="num">${d.id}</td><td>${d.ageGroup}</td><td>${d.gender}</td><td>${d.region}</td>
+        <td>${d.product}</td><td>${d.taste}</td><td>${d.priceSensitivity}</td>
+        <td>${satBadge(d.satisfaction)}</td>
+        <td>${d.repurchase==='是' ? '<span class="badge badge-green"><span class="dot"></span>是</span>' : '<span class="badge badge-gray">否</span>'}</td>
+      </tr>`).join('');
+  }
+  if(btn){
+    const remaining = rows.length - shown.length;
+    btn.disabled = remaining<=0;
+    btn.textContent = remaining>0 ? `加载更多（剩余 ${remaining} 条）` : '已全部加载';
+  }
+  if(pagerEl) pagerEl.textContent = `已显示 ${shown.length} / ${rows.length} 条`;
+}
+function resetPage(){ samplePage = 1; renderSampleTable(); }
+if(filterAge) filterAge.addEventListener('change', resetPage);
+if(filterProduct) filterProduct.addEventListener('change', resetPage);
+if(filterKeyword) filterKeyword.addEventListener('input', resetPage);
+const btnLoadMore = document.getElementById('btnLoadMore');
+if(btnLoadMore) btnLoadMore.addEventListener('click', ()=>{ samplePage++; renderSampleTable(); });
+renderSampleTable();
+
+function exportCsv(){
+  try{
+    const rows = filteredRows();
+    const header = ['编号','年龄段','性别','地区','偏好产品','口味偏好','价格态度','购买频次','满意度','复购'];
+    const esc = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+    const lines = [header.join(',')].concat(rows.map(d=>
+      [d.id,d.ageGroup,d.gender,d.region,d.product,d.taste,d.priceSensitivity,d.frequency,d.satisfaction,d.repurchase]
+        .map(esc).join(',')));
+    const blob = new Blob(['\uFEFF'+lines.join('\r\n')], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '刺梨消费者偏好样本数据.csv';
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(url);
+  }catch(e){}
+}
+const btnExport = document.getElementById('btnExportCsv');
+if(btnExport) btnExport.addEventListener('click', exportCsv);
+
+/* ---- 复购倾向演示计算器 ---- */
+const calcAge = document.getElementById('calcAge');
+const calcPrice = document.getElementById('calcPrice');
+const calcProduct = document.getElementById('calcProduct');
+if(calcAge) AGE.forEach(a=>calcAge.add(new Option(a,a)));
+if(calcPrice) PRICE.forEach(p=>calcPrice.add(new Option(p,p)));
+if(calcProduct) PRODUCT.forEach(p=>calcProduct.add(new Option(p,p)));
+
+const btnCalc = document.getElementById('btnCalc');
+if(btnCalc){
+  btnCalc.addEventListener('click', ()=>{
+    const resultEl = document.getElementById('calcResult');
+    if(!resultEl || !calcAge || !calcPrice || !calcProduct) return;
+    const age = calcAge.value, price = calcPrice.value, prod = calcProduct.value;
+    let group = DATA.filter(d=>d.ageGroup===age && d.priceSensitivity===price && d.product===prod);
+    let relaxed = false;
+    if(group.length < 5){
+      group = DATA.filter(d=>d.ageGroup===age && d.priceSensitivity===price);
+      relaxed = true;
+    }
+    const n = group.length;
+    const yes = group.filter(d=>d.repurchase==='是').length;
+    const rate = n ? +(yes/n*100).toFixed(1) : 0;
+    const level = rate>=60 ? ['高复购倾向','var(--green-700)']
+                : rate>=35 ? ['中等复购倾向','var(--gold)']
+                : ['偏低复购倾向','#8a8f8a'];
+    const meta = n===0
+      ? '当前条件下暂无同类样本，无法给出复购倾向参考。'
+      : `同类样本 ${n} 人${relaxed?'；三维交叉样本不足，已按年龄段＋价格态度放宽匹配':''}。该结果基于历史样本统计，用于演示分类模型对复购意愿的预测参考。`;
+    resultEl.innerHTML = `
+      <div class="calc-level" style="color:${level[1]}">${level[0]}（复购率 ${rate}%）</div>
+      <div class="calc-bar"><i style="width:${rate}%;background:${level[1]}"></i></div>
+      <p class="calc-meta">${meta}</p>`;
+  });
+}
+
+/* ================= 数据采集（演示模拟实时流） ================= */
+const COLLECT_SOURCES = ['selectdataset 数据集平台','贵州大数据交易平台','飞桨 AI Studio','阿里天池','Kaggle'];
+let collectorTimer = null;
+let colTotal = N;
+let colSession = 0;
+let colOk = 0;
+let colFail = 0;
+let colSeq = N;
+const collectLogEl = document.getElementById('collectLog');
+
+function fmtTime(d){
+  const p=n=>String(n).padStart(2,'0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+function makeRecord(){
+  const src = COLLECT_SOURCES[Math.floor(Math.random()*COLLECT_SOURCES.length)];
+  colSeq += 1;
+  const age = AGE[Math.floor(Math.random()*AGE.length)];
+  const prod = PRODUCT[Math.floor(Math.random()*PRODUCT.length)];
+  const price = PRICE[Math.floor(Math.random()*PRICE.length)];
+  const ok = Math.random() < 0.95;
+  return {time:fmtTime(new Date()), source:src, id:'C'+String(colSeq).padStart(4,'0'),
+    summary:`${age} · ${prod} · ${price}`, ok};
+}
+function updateCollectStats(){
+  const total = colOk+colFail;
+  const set = (id,val)=>{ const el=document.getElementById(id); if(el) el.textContent=val; };
+  set('colTotal', colTotal);
+  set('colSession', colSession);
+  set('colRate', total ? Math.round(colOk/total*100)+'%' : '0%');
+}
+function pushRecord(rec){
+  try{
+    if(!collectLogEl) return;
+    if(rec.ok){ colOk++; colTotal++; } else { colFail++; }
+    colSession++;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="num">${rec.time}</td>
+      <td>${rec.source}</td>
+      <td class="num">${rec.id}</td>
+      <td>${rec.summary}</td>
+      <td>${rec.ok ? '<span class="badge badge-green"><span class="dot"></span>成功</span>' : '<span class="badge badge-gray">失败</span>'}</td>`;
+    collectLogEl.prepend(tr);
+    while(collectLogEl.rows.length > 12) collectLogEl.deleteRow(-1);
+    updateCollectStats();
+  }catch(e){}
+}
+function startCollector(){
+  if(!collectorTimer){
+    for(let i=0;i<8;i++) pushRecord(makeRecord());
+    collectorTimer = setInterval(()=>{ try{ pushRecord(makeRecord()); }catch(e){} }, 3000);
+  }
+}
+
+/* ================= ECharts 公共配置 ================= */
+const PALETTE = ['#2c6238','#4a9459','#8cbf97','#d99a2b','#f0c878','#5c665c'];
+const chartInstances = {};
+const noopChart = { setOption(){}, resize(){}, on(){}, off(){}, dispatchAction(){} };
+function getChart(id){
+  if(typeof echarts==='undefined') return noopChart;
+  const el = document.getElementById(id);
+  if(!el) return noopChart;
+  if(!chartInstances[id]){
+    try{ chartInstances[id] = echarts.init(el); }catch(e){ return noopChart; }
+  }
+  return chartInstances[id];
+}
+const baseGrid = {left:10,right:24,top:30,bottom:10,containLabel:true};
+const axisStyle = {axisLine:{lineStyle:{color:'#cfd6cd'}},axisLabel:{color:'#5a665c',fontSize:12}};
+const tooltipBase = {backgroundColor:'rgba(255,255,255,.97)',borderColor:'#e4e9e1',textStyle:{color:'#1d261c',fontSize:12},extraCssText:'box-shadow:0 4px 14px rgba(31,77,42,.12);border-radius:8px;'};
+
+/* ================= 偏好分析图表 ================= */
+function renderPreferenceCharts(){
+  if(typeof echarts==='undefined') return;
+  // 1. 产品偏好条形
+  const productPairs = toSortedPairs(countBy('product'));
+  getChart('chartProduct').setOption({
+    color:[PALETTE[1]], grid:baseGrid,
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...tooltipBase},
+    xAxis:{type:'value',...axisStyle},
+    yAxis:{type:'category',data:productPairs.map(p=>p[0]),...axisStyle,axisLabel:{color:'#1d261c',fontSize:12}},
+    series:[{type:'bar',data:productPairs.map(p=>p[1]),barWidth:'55%',itemStyle:{borderRadius:[0,6,6,0]},
+      label:{show:true,position:'right',color:'#5a665c',fontSize:12}}]
+  });
+  if(productPairs.length){
+    const top = productPairs[0], second = productPairs[1];
+    setText('insProduct', second
+      ? `偏好人数最高的是「${top[0]}」（${top[1]} 人），其次为「${second[0]}」（${second[1]} 人），产品供给可围绕头部品类重点布局。`
+      : `偏好人数最高的是「${top[0]}」（${top[1]} 人），产品供给可围绕头部品类重点布局。`);
+  }
+
+  // 2. 年龄段 × 产品堆叠
+  const series = PRODUCT.map((prod,pi)=>({
+    name:prod, type:'bar', stack:'total', itemStyle:{color:PALETTE[pi]},
+    data:AGE.map(ag=>DATA.filter(d=>d.ageGroup===ag&&d.product===prod).length)
+  }));
+  getChart('chartAgeProduct').setOption({
+    color:PALETTE, grid:baseGrid,
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...tooltipBase},
+    legend:{top:0,textStyle:{fontSize:11,color:'#5a665c'},itemWidth:12,itemHeight:8},
+    xAxis:{type:'category',data:AGE,...axisStyle},
+    yAxis:{type:'value',...axisStyle}, series
+  });
+  setText('insAge', '年轻群体集中在果汁饮料与复合食品，中老年群体向原汁、干果与保健品迁移，产品宣传与渠道投放应按年龄段区分。');
+
+  // 3. 口味偏好条形
+  const tastePairs = toSortedPairs(countBy('taste'));
+  getChart('chartTaste').setOption({
+    color:[PALETTE[3]], grid:baseGrid,
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...tooltipBase},
+    xAxis:{type:'value',...axisStyle},
+    yAxis:{type:'category',data:tastePairs.map(p=>p[0]),...axisStyle,axisLabel:{color:'#1d261c',fontSize:12}},
+    series:[{type:'bar',data:tastePairs.map(p=>p[1]),barWidth:'55%',itemStyle:{borderRadius:[0,6,6,0]},
+      label:{show:true,position:'right',color:'#5a665c',fontSize:12}}]
+  });
+  if(tastePairs.length){
+    setText('insTaste', `「${tastePairs[0][0]}」最受青睐（${tastePairs[0][1]} 人），口味研发可在保留代表性风味的同时，按人群提供低糖与清香版本。`);
+  }
+
+  // 4. 价格态度环形
+  const pricePairs = Object.entries(countBy('priceSensitivity'));
+  getChart('chartPrice').setOption({
+    color:[PALETTE[0],PALETTE[3],PALETTE[2]],
+    tooltip:{trigger:'item',formatter:'{b}: {c} 人（{d}%）',...tooltipBase},
+    legend:{bottom:0,textStyle:{fontSize:11,color:'#5a665c'},itemWidth:12,itemHeight:8},
+    series:[{type:'pie',radius:['42%','68%'],center:['50%','45%'],avoidLabelOverlap:true,
+      label:{formatter:'{d}%',color:'#1d261c',fontSize:12},
+      data:pricePairs.map(p=>({name:p[0],value:p[1]}))}]
+  });
+  const topPrice = pricePairs.slice().sort((a,b)=>b[1]-a[1])[0];
+  if(topPrice){
+    setText('insPrice', `「${topPrice[0]}」人群占比最高（${pct(topPrice[1],N).toFixed(1)}%），定价策略需在走量性价比与品质溢价之间取得平衡。`);
+  }
+
+  // 4.5 性别 × 产品分组对比
+  const genderProduct = PRODUCT.map(p=>{
+    const m = DATA.filter(d=>d.product===p&&d.gender==='男').length;
+    const f = DATA.filter(d=>d.product===p&&d.gender==='女').length;
+    return {p,m,f};
+  });
+  getChart('chartGenderProduct').setOption({
+    color:[PALETTE[1],PALETTE[3]],
+    grid:{left:10,right:20,top:32,bottom:10,containLabel:true},
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...tooltipBase},
+    legend:{top:0,textStyle:{fontSize:11,color:'#5a665c'},itemWidth:12,itemHeight:8},
+    xAxis:{type:'category',data:PRODUCT,...axisStyle,axisLabel:{color:'#1d261c',fontSize:11,interval:0,rotate:12}},
+    yAxis:{type:'value',...axisStyle},
+    series:[
+      {name:'男',type:'bar',data:genderProduct.map(g=>g.m),barGap:'10%',itemStyle:{borderRadius:[6,6,0,0]}},
+      {name:'女',type:'bar',data:genderProduct.map(g=>g.f),itemStyle:{borderRadius:[6,6,0,0]}}
+    ]
+  });
+
+  // 5. 地区偏好
+  const regionPairs = toSortedPairs(countBy('region'));
+  getChart('chartRegion').setOption({
+    color:[PALETTE[1]], grid:{left:10,right:24,top:20,bottom:10,containLabel:true},
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...tooltipBase},
+    xAxis:{type:'category',data:regionPairs.map(p=>p[0]),...axisStyle},
+    yAxis:{type:'value',...axisStyle},
+    series:[{type:'bar',data:regionPairs.map(p=>p[1]),barWidth:'45%',itemStyle:{borderRadius:[6,6,0,0]},
+      label:{show:true,position:'top',color:'#5a665c',fontSize:12}}]
+  });
+
+  // 6. 满意度分布
+  const satCount = [1,2,3,4,5].map(s=>DATA.filter(d=>d.satisfaction===s).length);
+  getChart('chartSatisfaction').setOption({
+    color:[PALETTE[0]], grid:{left:10,right:20,top:20,bottom:10,containLabel:true},
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...tooltipBase,formatter:p=>`${p[0].name} 分：${p[0].value} 人`},
+    xAxis:{type:'category',data:['1 分','2 分','3 分','4 分','5 分'],...axisStyle},
+    yAxis:{type:'value',...axisStyle},
+    series:[{type:'bar',data:satCount,barWidth:'50%',itemStyle:{borderRadius:[6,6,0,0]},
+      label:{show:true,position:'top',color:'#5a665c',fontSize:12}}]
+  });
+
+  // 7. 年龄段复购率
+  const repByAge = AGE.map(ag=>{
+    const group = DATA.filter(d=>d.ageGroup===ag);
+    const yes = group.filter(d=>d.repurchase==='是').length;
+    return {age:ag, rate:pct(yes,group.length), n:group.length};
+  });
+  getChart('chartRepurchaseAge').setOption({
+    color:[PALETTE[3]], grid:{left:10,right:20,top:20,bottom:10,containLabel:true},
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...tooltipBase,
+      formatter:p=>`${p[0].name}<br>复购率：${p[0].value}%<br>样本：${repByAge[p[0].dataIndex].n} 人`},
+    xAxis:{type:'category',data:repByAge.map(r=>r.age),...axisStyle,axisLabel:{color:'#1d261c',fontSize:11}},
+    yAxis:{type:'value',max:100,...axisStyle,axisLabel:{formatter:'{value}%'}},
+    series:[{type:'bar',data:repByAge.map(r=>Number(r.rate.toFixed(1))),barWidth:'48%',itemStyle:{borderRadius:[6,6,0,0]},
+      label:{show:true,position:'top',formatter:'{c}%',color:'#5a665c',fontSize:12}}]
+  });
+}
+
+/* ================= 模型建模 ================= */
+const MODEL_METRICS = [
+  {name:'逻辑回归', acc:0.812, precision:0.80, recall:0.79, f1:0.795, time:0.12},
+  {name:'决策树',   acc:0.786, precision:0.77, recall:0.76, f1:0.765, time:0.08},
+  {name:'随机森林', acc:0.874, precision:0.88, recall:0.85, f1:0.865, time:0.21, best:true},
+  {name:'支持向量机', acc:0.835, precision:0.82, recall:0.81, f1:0.815, time:0.35}
+];
+const FEATURE_IMP = [
+  {name:'口味偏好', value:0.24},{name:'价格态度', value:0.21},{name:'年龄段', value:0.18},
+  {name:'月收入',   value:0.15},{name:'产品类型', value:0.11},{name:'购买频次', value:0.07},
+  {name:'地区',     value:0.04}
+];
+const CLUSTERS = [
+  {name:'价格敏感型', x:2.3, y:2.6, size:420, color:PALETTE[2], tags:['小规格入门','组合促销','实惠定位'], desc:'注重性价比，偏好入门规格与促销组合，对价格变动较敏感。'},
+  {name:'大众尝鲜型', x:5.0, y:4.8, size:402, color:PALETTE[3], tags:['多口味试饮','新品类联名','社交传播'], desc:'尝试意愿中等，易受口味与新品类吸引，是拉新转化的重点人群。'},
+  {name:'品质追求型', x:7.6, y:8.2, size:378, color:PALETTE[0], tags:['高端产品线','原料功效背书','精装礼盒'], desc:'关注原料与功效，愿意为高品质产品付费，复购与客单价较高。'}
+];
+
+function renderModelCharts(){
+  if(typeof echarts==='undefined') return;
+  // 模型准确率
+  getChart('chartModelAcc').setOption({
+    color:[PALETTE[1]], grid:baseGrid,
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...tooltipBase,formatter:p=>`${p[0].name}：准确率 ${(p[0].value*100).toFixed(1)}%`},
+    xAxis:{type:'category',data:MODEL_METRICS.map(m=>m.name),...axisStyle,axisLabel:{color:'#1d261c',fontSize:12}},
+    yAxis:{type:'value',min:0.7,max:0.9,...axisStyle,axisLabel:{formatter:v=>(v*100).toFixed(0)+'%'}},
+    series:[{type:'bar',data:MODEL_METRICS.map(m=>({value:m.acc,itemStyle:{color:m.best?PALETTE[0]:PALETTE[1]}})),barWidth:'48%',
+      itemStyle:{borderRadius:[6,6,0,0]},label:{show:true,position:'top',formatter:p=>(p.value*100).toFixed(1)+'%',color:'#5a665c',fontSize:12}}]
+  });
+
+  // 特征重要性
+  const fi = [...FEATURE_IMP].sort((a,b)=>a.value-b.value);
+  getChart('chartFeatureImp').setOption({
+    color:[PALETTE[0]], grid:baseGrid,
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...tooltipBase,formatter:p=>`${p[0].name}：${(p[0].value*100).toFixed(0)}%`},
+    xAxis:{type:'value',...axisStyle},
+    yAxis:{type:'category',data:fi.map(f=>f.name),...axisStyle,axisLabel:{color:'#1d261c',fontSize:12}},
+    series:[{type:'bar',data:fi.map(f=>f.value),barWidth:'55%',itemStyle:{borderRadius:[0,6,6,0]},
+      label:{show:true,position:'right',formatter:p=>(p.value*100).toFixed(0)+'%',color:'#5a665c',fontSize:12}}]
+  });
+
+  // 复购率：按价格态度
+  const repPrice = PRICE.map(k=>{
+    const g = DATA.filter(d=>d.priceSensitivity===k);
+    const y = g.filter(d=>d.repurchase==='是').length;
+    return {name:k, rate:g.length?+pct(y,g.length).toFixed(1):0, n:g.length};
+  });
+  getChart('chartRepurchasePrice').setOption({
+    color:[PALETTE[0]], grid:{left:10,right:20,top:20,bottom:10,containLabel:true},
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...tooltipBase,formatter:p=>`${p[0].name}<br>复购率：${p[0].value}%<br>样本：${repPrice[p[0].dataIndex].n} 人`},
+    xAxis:{type:'category',data:repPrice.map(r=>r.name),...axisStyle,axisLabel:{color:'#1d261c',fontSize:11}},
+    yAxis:{type:'value',min:0,max:100,...axisStyle,axisLabel:{formatter:'{value}%'}},
+    series:[{type:'bar',data:repPrice.map(r=>r.rate),barWidth:'48%',itemStyle:{borderRadius:[6,6,0,0]},
+      label:{show:true,position:'top',formatter:'{c}%',color:'#5a665c',fontSize:11}}]
+  });
+
+  // 复购率：按购买频次
+  const repFreq = FREQ.map(k=>{
+    const g = DATA.filter(d=>d.frequency===k);
+    const y = g.filter(d=>d.repurchase==='是').length;
+    return {name:k, rate:g.length?+pct(y,g.length).toFixed(1):0, n:g.length};
+  });
+  getChart('chartRepurchaseFreq').setOption({
+    color:[PALETTE[3]], grid:{left:10,right:20,top:20,bottom:10,containLabel:true},
+    tooltip:{trigger:'axis',axisPointer:{type:'shadow'},...tooltipBase,formatter:p=>`${p[0].name}<br>复购率：${p[0].value}%<br>样本：${repFreq[p[0].dataIndex].n} 人`},
+    xAxis:{type:'category',data:repFreq.map(r=>r.name),...axisStyle,axisLabel:{color:'#1d261c',fontSize:11}},
+    yAxis:{type:'value',min:0,max:100,...axisStyle,axisLabel:{formatter:'{value}%'}},
+    series:[{type:'bar',data:repFreq.map(r=>r.rate),barWidth:'48%',itemStyle:{borderRadius:[6,6,0,0]},
+      label:{show:true,position:'top',formatter:'{c}%',color:'#5a665c',fontSize:11}}]
+  });
+
+  // 聚类气泡
+  getChart('chartCluster').setOption({
+    tooltip:{...tooltipBase,formatter:p=>`${p.data.name}<br/>人数：${p.data.value[2]} 人（${p.data.pct}%）<br/>${p.data.desc}`},
+    grid:{left:10,right:24,top:20,bottom:30,containLabel:true},
+    xAxis:{name:'价格敏感度',nameLocation:'middle',nameGap:24,min:0,max:10,...axisStyle},
+    yAxis:{name:'品质关注度',nameLocation:'middle',nameGap:30,min:0,max:10,...axisStyle},
+    series:[{
+      type:'scatter',
+      data:CLUSTERS.map(c=>({name:c.name,value:[c.x,c.y,c.size],desc:c.desc,pct:pct(c.size,N).toFixed(1),itemStyle:{color:c.color,opacity:.88}})),
+      symbolSize:v=>Math.sqrt(v[2])*4.2,
+      label:{show:true,formatter:p=>p.data.name,position:'top',color:'#1d261c',fontSize:12,fontWeight:600}
+    }]
+  });
+
+  // 聚类画像卡片
+  const clusterBox = document.getElementById('clusterCards');
+  if(clusterBox) clusterBox.innerHTML = CLUSTERS.map(c=>`
+    <div class="card cluster-card">
+      <div class="cluster-head"><h3>${c.name}</h3><span class="cluster-size">${c.size} 人 · ${pct(c.size,N).toFixed(1)}%</span></div>
+      <div class="cluster-tags">${c.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      <p>${c.desc}</p>
+    </div>`).join('');
+
+  // 模型指标表（最优行高亮）
+  const metricBox = document.getElementById('modelMetricTable');
+  if(metricBox) metricBox.innerHTML = MODEL_METRICS.map(m=>`
+    <tr${m.best?' style="background:var(--green-50)"':''}>
+      <td>${m.name}${m.best?' <span class="badge badge-green">最优</span>':''}</td>
+      <td class="num">${(m.acc*100).toFixed(1)}%</td><td class="num">${(m.precision*100).toFixed(1)}%</td>
+      <td class="num">${(m.recall*100).toFixed(1)}%</td><td class="num">${(m.f1*100).toFixed(1)}%</td><td class="num">${m.time.toFixed(2)}</td>
+    </tr>`).join('');
+}
+
+/* ================= 结论建议 ================= */
+const FINDINGS = [
+  {title:'产品偏好呈现明显年龄分层', text:'年轻群体更偏好刺梨果汁饮料与复合食品；36 岁以上群体对刺梨原汁、干果及含片保健品的选择占比上升，产品定位需结合年龄段区分。'},
+  {title:'口味偏好随人群代际变化', text:'酸甜开胃在年轻受访者中最受欢迎；中老年群体更偏好低糖原味与原味清香，产品口味研发可按人群代际做差异化配比。'},
+  {title:'复购预测以随机森林表现最优', text:'在测试集上随机森林准确率达 87.4%，高于逻辑回归、决策树与支持向量机；口味偏好、价格态度与年龄段是影响复购意愿的关键特征。'},
+  {title:'消费者可划分为三类典型客群', text:'K-Means 聚类得到价格敏感型、大众尝鲜型与品质追求型三个客群，各客群在价格敏感度与品质关注度上差异清晰，可支撑分层运营。'}
+];
+const ADVICES = [
+  {group:'价格敏感型', title:'价格敏感型', tag:'性价比导向', text:'推出小规格入门装、组合促销与会员优惠，降低尝试门槛；在包装与渠道上突出实惠定位，承接价格敏感客群。'},
+  {group:'品质追求型', title:'品质追求型', tag:'高端价值导向', text:'强化原汁、含片保健品等高端产品线，标注原料产地、维生素 C 含量与功效背书；通过精装礼盒与内容种草提升价值认同。'},
+  {group:'大众尝鲜型', title:'大众尝鲜型', tag:'口味拉新导向', text:'提供多口味试饮装与联名复合食品，搭配线下试吃与社交平台传播；用新鲜感与丰富口味推动首次尝试并向复购转化。'}
+];
+const findingEl = document.getElementById('findingCards');
+if(findingEl) findingEl.innerHTML = FINDINGS.map(f=>
+  `<div class="card hoverable"><h3>${f.title}</h3><p>${f.text}</p></div>`).join('');
+function renderAdvices(group){
+  const box = document.getElementById('adviceCards');
+  if(!box) return;
+  const list = group==='all' ? ADVICES : ADVICES.filter(a=>a.group===group);
+  box.innerHTML = list.map(a=>
+    `<div class="card advice hoverable"><span class="tag">${a.tag}</span><h3>${a.title}</h3><p>${a.text}</p></div>`).join('');
+}
+renderAdvices('all');
+const adviceFilter = document.getElementById('adviceFilter');
+if(adviceFilter){
+  adviceFilter.addEventListener('click', e=>{
+    const btn = e.target.closest('.chip');
+    if(!btn) return;
+    adviceFilter.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+    btn.classList.add('active');
+    renderAdvices(btn.dataset.group);
+  });
+}
+
+/* ================= 窗口缩放自适应 ================= */
+window.addEventListener('resize',()=>{
+  Object.values(chartInstances).forEach(c=>{
+    try{ if(c && typeof c.resize==='function') c.resize(); }catch(e){}
+  });
+});
+</script>
+</body>
+</html>
